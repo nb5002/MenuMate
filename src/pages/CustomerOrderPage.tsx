@@ -6,22 +6,29 @@ import type { MenuItem, OrderType } from "../types";
 import { theme } from "../theme";
 import { PageShell, TopBar, Card, Button, Input, Badge } from "../components/ui";
 import { OrderTypeSelector } from "../components/OrderTypeSelector";
+import { loadDraft, saveDraft, clearDraft } from "../orderDraft";
 
 export default function CustomerOrderPage() {
+  const [draft] = useState(loadDraft); // what was saved before a refresh
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
-  const [quantities, setQuantities] = useState<Record<number, number>>({});
-  const [customerName, setCustomerName] = useState("");
+  const [quantities, setQuantities] = useState<Record<number, number>>(draft.quantities || {});
+  const [customerName, setCustomerName] = useState(draft.customerName || "");
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
   const [showTypeSelector, setShowTypeSelector] = useState(false);
-  const [showReview, setShowReview] = useState(false); // NEW: is the review pop-up open?
+  const [showReview, setShowReview] = useState(draft.showReview || false); // is the review pop-up open?
 
   const navigate = useNavigate();
   const location = useLocation();
 
   const tableFromQr = location.state?.tableNumber || "";
-  const [orderType, setOrderType] = useState<OrderType>(location.state?.orderType || "dine_in");
-  const [tableNumber, setTableNumber] = useState(tableFromQr);
+  const [orderType, setOrderType] = useState<OrderType>(draft.orderType || location.state?.orderType || "dine_in");
+  const [tableNumber, setTableNumber] = useState<string>(draft.tableNumber || String(tableFromQr));
+
+  // Save the order every time something changes
+  useEffect(() => {
+    saveDraft({ orderType, tableNumber, customerName, quantities, showReview });
+  }, [orderType, tableNumber, customerName, quantities, showReview]);
 
   useEffect(() => {
     async function fetchMenu() {
@@ -77,6 +84,7 @@ export default function CustomerOrderPage() {
         tableNumber: orderType === "dine_in" ? Number(tableNumber) : null,
         items,
       });
+      clearDraft(); // order sent, so start fresh next time
       navigate(`/order-confirmation/${response.data.orderId}`);
     } catch (err) {
       setShowReview(false);
@@ -227,7 +235,7 @@ export default function CustomerOrderPage() {
       </div>
 
       {/* NEW: the review pop-up */}
-      {showReview && (
+      {showReview && selectedItems.length > 0 && (
         <div
           style={{
             position: "fixed",
