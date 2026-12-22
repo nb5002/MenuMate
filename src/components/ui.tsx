@@ -19,16 +19,14 @@ export function PageShell({ children }: { children: ReactNode }) {
 export function TopBar({ title, right }: { title: string; right?: ReactNode }) {
   return (
     <div
+      className="top-bar"
       style={{
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        padding: "20px 32px",
         borderBottom: `1px solid ${theme.colors.border}`,
         background: theme.colors.bgElevated,
       }}
     >
       <h1
+        className="top-bar-title"
         style={{
           fontFamily: theme.font.heading,
           fontSize: 26,

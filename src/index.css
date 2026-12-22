@@ -31,6 +31,33 @@ input[type="number"] {
 
 /* ---- Responsive layout helpers ---- */
 
+.top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 32px;
+}
+
+.menu-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.menu-content {
+  flex: 1;
+  min-width: 0;
+  padding: 24px;
+}
+
+.item-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+}
+
 .mobile-menu-toggle {
   display: none;
 }
@@ -74,8 +101,26 @@ input[type="number"] {
     font-size: 18px !important;
   }
 
-  .item-card {
-    flex: 0 0 160px !important;
+  .top-bar {
+    padding: 16px;
+  }
+
+  .menu-actions {
+    width: 100%;
+  }
+
+  .menu-actions > button {
+    flex: 1;
+    min-height: 44px;
+  }
+
+  .menu-content {
+    padding: 16px;
+  }
+
+  .item-grid {
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 12px;
   }
 }
 

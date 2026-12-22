@@ -78,7 +78,7 @@ export default function CustomerMenuPage() {
       <TopBar
         title="MenuMate — Digital Menu"
         right={
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <div className="menu-actions">
             <button
               className="mobile-menu-toggle"
               onClick={() => setSidebarOpen(true)}
@@ -134,7 +134,7 @@ export default function CustomerMenuPage() {
         </div>
 
         {/* Main content */}
-        <div style={{ flex: 1, padding: 24, minWidth: 0 }}>
+        <div className="menu-content">
           {visibleCategories.length === 0 && (
             <p style={{ color: theme.colors.textMuted }}>No items in this category.</p>
           )}
@@ -150,13 +150,13 @@ export default function CustomerMenuPage() {
                 </h2>
               )}
 
-              <div style={{ display: "flex", gap: 16, overflowX: "auto", paddingBottom: 12 }}>
+              <div className="item-grid">
                 {items.map((item) => (
                   <div
                     key={item.id}
                     className="item-card"
                     onClick={() => navigate(`/menu/${item.id}`)}
-                    style={{ flex: "0 0 220px", cursor: "pointer" }}
+                    style={{ cursor: "pointer" }}
                   >
                     <Card style={{ height: "100%", padding: 0, overflow: "hidden" }}>
                       <div
