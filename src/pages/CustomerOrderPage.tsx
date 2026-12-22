@@ -7,6 +7,7 @@ import { theme } from "../theme";
 import { PageShell, TopBar, Card, Button, Input, Badge } from "../components/ui";
 import { OrderTypeSelector } from "../components/OrderTypeSelector";
 import { loadDraft, saveDraft, clearDraft } from "../orderDraft";
+import { MAX_TABLES, getTableError } from "../tableConfig";
 
 export default function CustomerOrderPage() {
   const [draft] = useState(loadDraft); // what was saved before a refresh
@@ -38,6 +39,9 @@ export default function CustomerOrderPage() {
     fetchMenu();
   }, []);
 
+  // Checked on every keystroke, but stays quiet while the field is empty
+  const tableError = orderType === "dine_in" && tableNumber ? getTableError(tableNumber) : "";
+
   const handleQuantityChange = (menuItemId: number, value: number) => {
     setQuantities((prev) => ({ ...prev, [menuItemId]: value }));
   };
@@ -61,6 +65,11 @@ export default function CustomerOrderPage() {
       return;
     }
 
+    if (orderType === "dine_in" && getTableError(tableNumber)) {
+      setMessage(getTableError(tableNumber));
+      return;
+    }
+
     if (selectedItems.length === 0) {
       setMessage("Please select at least one item.");
       return;
@@ -71,6 +80,13 @@ export default function CustomerOrderPage() {
 
   // CHANGED: this used to be handleSubmit. It now runs only when "Confirm Order" is clicked.
   const handleConfirm = async () => {
+    // Check again: the review pop-up can be restored after a refresh
+    if (orderType === "dine_in" && getTableError(tableNumber)) {
+      setShowReview(false);
+      setMessage(getTableError(tableNumber));
+      return;
+    }
+
     const items = selectedItems.map(({ item, quantity }) => ({
       menuItemId: item.id,
       quantity,
@@ -150,7 +166,18 @@ export default function CustomerOrderPage() {
           </div>
           {orderType === "dine_in" && (
             <div style={{ flex: "1 1 120px" }}>
-              <Input placeholder="Table #" type="number" value={tableNumber} onChange={setTableNumber} />
+              <Input
+                placeholder={`Table # (1-${MAX_TABLES})`}
+                type="number"
+                value={tableNumber}
+                onChange={(value) => {
+                  setTableNumber(value);
+                  setMessage("");
+                }}
+              />
+              {tableError && (
+                <p style={{ margin: "6px 0 0", fontSize: 13, color: theme.colors.danger }}>{tableError}</p>
+              )}
             </div>
           )}
         </div>
