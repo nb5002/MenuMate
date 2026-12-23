@@ -129,3 +129,26 @@ input[type="number"] {
     display: none;
   }
 }
+
+/* ---- Menu card hover effect ---- */
+.item-card > div {
+  transition: background-color 0.2s ease, border-color 0.2s ease,
+    box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+/* devices with a mouse */
+@media (hover: hover) {
+  .item-card:hover > div {
+    background: #2c2720 !important;
+    border-color: #d4a24c !important;
+    box-shadow: 0 10px 28px rgba(212, 162, 76, 0.25) !important;
+    transform: translateY(-4px);
+  }
+}
+
+/* feedback while a finger or mouse is pressing */
+.item-card:active > div {
+  background: #2c2720 !important;
+  border-color: #d4a24c !important;
+  transform: scale(0.98);
+}
