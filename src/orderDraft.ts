@@ -10,6 +10,7 @@ export type OrderDraft = {
   customerName?: string;
   quantities?: Record<number, number>;
   showReview?: boolean;
+  dessertId?: number | null;
 };
 
 export function loadDraft(): OrderDraft {

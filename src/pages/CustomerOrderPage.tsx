@@ -6,6 +6,7 @@ import type { MenuItem, OrderType } from "../types";
 import { theme } from "../theme";
 import { PageShell, TopBar, Card, Button, Input, Badge } from "../components/ui";
 import { OrderTypeSelector } from "../components/OrderTypeSelector";
+import { DessertPopup } from "../components/DessertPopup";
 import { loadDraft, saveDraft, clearDraft } from "../orderDraft";
 import { MAX_TABLES, getTableError } from "../tableConfig";
 
@@ -19,6 +20,9 @@ export default function CustomerOrderPage() {
   const [showTypeSelector, setShowTypeSelector] = useState(false);
   const [showReview, setShowReview] = useState(draft.showReview || false); // is the review pop-up open?
 
+  const [dessertId, setDessertId] = useState<number | null>(draft.dessertId ?? null);
+  const [showDessert, setShowDessert] = useState(false); // is the dessert pop-up open?
+
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -28,8 +32,8 @@ export default function CustomerOrderPage() {
 
   // Save the order every time something changes
   useEffect(() => {
-    saveDraft({ orderType, tableNumber, customerName, quantities, showReview });
-  }, [orderType, tableNumber, customerName, quantities, showReview]);
+    saveDraft({ orderType, tableNumber, customerName, quantities, showReview, dessertId });
+  }, [orderType, tableNumber, customerName, quantities, showReview, dessertId]);
 
   useEffect(() => {
     async function fetchMenu() {
@@ -46,10 +50,16 @@ export default function CustomerOrderPage() {
     setQuantities((prev) => ({ ...prev, [menuItemId]: value }));
   };
 
-  // NEW: only the items the customer actually picked (quantity above 0)
+  // Desserts are the menu items the Admin put in the "Dessert" category
+  const desserts = menuItems.filter((item) => item.category.trim().toLowerCase().startsWith("dessert"));
+  const chosenDessert = desserts.find((item) => item.id === dessertId);
+
+  // Quantity on the card, plus one if it was chosen in the dessert pop-up
+  const quantityOf = (item: MenuItem) => (quantities[item.id] || 0) + (item.id === chosenDessert?.id ? 1 : 0);
+
   const selectedItems = menuItems
-    .filter((item) => (quantities[item.id] || 0) > 0)
-    .map((item) => ({ item, quantity: quantities[item.id] }));
+    .filter((item) => quantityOf(item) > 0)
+    .map((item) => ({ item, quantity: quantityOf(item) }));
 
   // NEW: runs when "Submit Order" is clicked. Checks the form, then opens the review pop-up.
   const handleReview = () => {
@@ -70,12 +80,14 @@ export default function CustomerOrderPage() {
       return;
     }
 
-    if (selectedItems.length === 0) {
+    if (!menuItems.some((item) => (quantities[item.id] || 0) > 0)) {
       setMessage("Please select at least one item.");
       return;
     }
 
-    setShowReview(true);
+    // No desserts on the menu? Skip straight to the review.
+    if (desserts.length > 0) setShowDessert(true);
+    else setShowReview(true);
   };
 
   // CHANGED: this used to be handleSubmit. It now runs only when "Confirm Order" is clicked.
@@ -110,10 +122,7 @@ export default function CustomerOrderPage() {
     }
   };
 
-  const total = menuItems.reduce((sum, item) => {
-    const qty = quantities[item.id] || 0;
-    return sum + qty * item.price;
-  }, 0);
+  const total = selectedItems.reduce((sum, { item, quantity }) => sum + quantity * item.price, 0);
 
   // Inline "Change order type" view — items and name stay intact underneath
   if (showTypeSelector) {
@@ -260,6 +269,19 @@ export default function CustomerOrderPage() {
           Submit Order
         </Button>
       </div>
+
+      {showDessert && (
+        <DessertPopup
+          desserts={desserts}
+          selectedId={chosenDessert?.id ?? null}
+          onSelect={setDessertId}
+          onBack={() => setShowDessert(false)}
+          onContinue={() => {
+            setShowDessert(false);
+            setShowReview(true);
+          }}
+        />
+      )}
 
       {/* NEW: the review pop-up */}
       {showReview && selectedItems.length > 0 && (
