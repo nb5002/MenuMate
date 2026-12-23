@@ -25,19 +25,13 @@ const styles = `
     box-shadow: ${theme.shadow.card};
     transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
   }
-  @media (hover: hover) {
-    .order-option:hover {
-      transform: translateY(-3px);
-      border-color: var(--color);
-      box-shadow: 0 10px 28px rgba(var(--tint), 0.3);
-    }
+  .order-option:hover,
+  .order-option:active {
+    transform: translateY(-3px);
+    border-color: var(--color);
+    box-shadow: 0 10px 28px rgba(var(--tint), 0.3);
   }
   .order-option:focus-visible { outline: 3px solid var(--color); outline-offset: 3px; }
-  .order-option:active {
-    transform: scale(0.98);
-    border-color: var(--color);
-    background: rgba(var(--tint), 0.3);
-  }
 `;
 
 export function OrderTypeSelector({ onSelect }: { onSelect: (type: OrderType) => void }) {
