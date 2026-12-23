@@ -10,6 +10,28 @@ import { DessertPopup } from "../components/DessertPopup";
 import { loadDraft, saveDraft, clearDraft } from "../orderDraft";
 import { MAX_TABLES, getTableError } from "../tableConfig";
 
+// The same - / number / + control is used on the cards and in the review pop-up
+function QuantityControl({ value, onMinus, onPlus }: { value: number; onMinus: () => void; onPlus: () => void }) {
+  const buttonStyle = {
+    width: 32,
+    height: 32,
+    borderRadius: theme.radius.sm,
+    border: `1px solid ${theme.colors.border}`,
+    background: theme.colors.bgInput,
+    color: theme.colors.text,
+    cursor: "pointer",
+    fontSize: 16,
+  };
+
+  return (
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+      <button type="button" aria-label="Decrease" onClick={onMinus} style={buttonStyle}>−</button>
+      <span style={{ minWidth: 24, textAlign: "center", fontWeight: 600 }}>{value}</span>
+      <button type="button" aria-label="Increase" onClick={onPlus} style={buttonStyle}>+</button>
+    </div>
+  );
+}
+
 export default function CustomerOrderPage() {
   const [draft] = useState(loadDraft); // what was saved before a refresh
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
@@ -22,6 +44,8 @@ export default function CustomerOrderPage() {
 
   const [dessertId, setDessertId] = useState<number | null>(draft.dessertId ?? null);
   const [showDessert, setShowDessert] = useState(false); // is the dessert pop-up open?
+
+  const [editing, setEditing] = useState(false); // +/- shown in the review pop-up?
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -60,6 +84,20 @@ export default function CustomerOrderPage() {
   const selectedItems = menuItems
     .filter((item) => quantityOf(item) > 0)
     .map((item) => ({ item, quantity: quantityOf(item) }));
+
+  const closeReview = () => {
+    setShowReview(false);
+    setEditing(false);
+  };
+
+  const decreaseInReview = (item: MenuItem) => {
+    // removing the very last piece closes the pop-up
+    if (selectedItems.length === 1 && quantityOf(item) === 1) closeReview();
+
+    const onCard = quantities[item.id] || 0;
+    if (onCard > 0) handleQuantityChange(item.id, onCard - 1);
+    else setDessertId(null); // it only came from the dessert pop-up
+  };
 
   // NEW: runs when "Submit Order" is clicked. Checks the form, then opens the review pop-up.
   const handleReview = () => {
@@ -217,43 +255,11 @@ export default function CustomerOrderPage() {
               
               <h3 style={{ margin: "0 0 8px", fontSize: 15 }}>{item.name}</h3>
               <p style={{ margin: "0 0 10px", color: theme.colors.accent, fontWeight: 600 }}>₱{item.price}</p>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                <button
-                  onClick={() => handleQuantityChange(item.id, Math.max(0, (quantities[item.id] || 0) - 1))}
-                  style={{
-                    width: 32,
-                    height: 32,
-                    borderRadius: theme.radius.sm,
-                    border: `1px solid ${theme.colors.border}`,
-                    background: theme.colors.bgInput,
-                    color: theme.colors.text,
-                    cursor: "pointer",
-                    fontSize: 16,
-                 }}
-               >
-                 −
-                </button>
-
-                <span style={{ minWidth: 24, textAlign: "center", fontWeight: 600 }}>
-                  {quantities[item.id] || 0}
-                </span>
-
-                <button
-                  onClick={() => handleQuantityChange(item.id, (quantities[item.id] || 0) + 1)}
-                  style={{
-                    width: 32,
-                    height: 32,
-                    borderRadius: theme.radius.sm,
-                    border: `1px solid ${theme.colors.border}`,
-                    background: theme.colors.bgInput,
-                    color: theme.colors.text,
-                    cursor: "pointer",
-                    fontSize: 16,
-                 }}
-               >
-                +
-               </button>
-              </div>
+              <QuantityControl
+                value={quantities[item.id] || 0}
+                onMinus={() => handleQuantityChange(item.id, Math.max(0, (quantities[item.id] || 0) - 1))}
+                onPlus={() => handleQuantityChange(item.id, (quantities[item.id] || 0) + 1)}
+              />
             </Card>
           ))}
         </div>
@@ -336,17 +342,28 @@ export default function CustomerOrderPage() {
                 <div
                   key={item.id}
                   style={{
-                    display: "flex",
-                    justifyContent: "space-between",
                     padding: "8px 0",
                     borderBottom: `1px solid ${theme.colors.border}`,
                     fontSize: 14,
                   }}
                 >
-                  <span>
-                    {quantity}x <span style={{ fontWeight: 600 }}>{item.name}</span>
-                  </span>
-                  <span>₱{(item.price * quantity).toFixed(2)}</span>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+                    <span>
+                      {!editing && `${quantity}x `}
+                      <span style={{ fontWeight: 600 }}>{item.name}</span>
+                    </span>
+                    <span>₱{(item.price * quantity).toFixed(2)}</span>
+                  </div>
+
+                  {editing && (
+                    <div style={{ width: 130, marginTop: 8 }}>
+                      <QuantityControl
+                        value={quantity}
+                        onMinus={() => decreaseInReview(item)}
+                        onPlus={() => handleQuantityChange(item.id, (quantities[item.id] || 0) + 1)}
+                      />
+                    </div>
+                  )}
                 </div>
               ))}
 
@@ -358,16 +375,20 @@ export default function CustomerOrderPage() {
               <div style={{ display: "flex", gap: 12, marginTop: 20 }}>
                 <Button
                   variant="secondary"
-                  onClick={() => setShowReview(false)}
+                  onClick={() => setEditing(!editing)}
                   disabled={submitting}
                   style={{ flex: 1 }}
                 >
-                  Edit Order
+                  {editing ? "Done Editing" : "Edit Order"}
                 </Button>
                 <Button onClick={handleConfirm} disabled={submitting} style={{ flex: 1 }}>
                   {submitting ? "Placing Order..." : "Confirm Order"}
                 </Button>
               </div>
+
+              <Button variant="ghost" onClick={closeReview} disabled={submitting} style={{ width: "100%", marginTop: 8 }}>
+                ← Add more items
+              </Button>
             </Card>
           </div>
         </div>
