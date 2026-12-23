@@ -4,6 +4,7 @@ import { getAllMenuItems } from "../api/menuApi";
 import type { MenuItem } from "../types";
 import { theme } from "../theme";
 import { PageShell, TopBar, Card, Button } from "../components/ui";
+import { LoadingScreen } from "../components/LoadingScreen";
 
 function toTitleCase(text: string) {
   return text.trim().toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
@@ -70,7 +71,7 @@ export default function CustomerMenuPage() {
     setSidebarOpen(false); // auto-close on mobile after picking
   };
 
-  if (loading) return <PageShell><p style={{ padding: 24 }}>Loading menu...</p></PageShell>;
+    if (loading) return <PageShell><LoadingScreen message="Loading menu..." /></PageShell>;
   if (error) return <PageShell><p style={{ padding: 24, color: theme.colors.danger }}>{error}</p></PageShell>;
 
   return (
